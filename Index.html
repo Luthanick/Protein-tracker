@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16834a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Protein Tracker">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Protein Tracker</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#202923;background:#f4f7f4}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 15px 40px;max-width:650px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:25px;margin:5px 0}
+h2{font-size:19px}
+p{color:#68756c;font-size:13px}
+.card{background:white;border:1px solid #e0e9e1;border-radius:17px;padding:17px;margin:14px 0}
+.hero{text-align:center;background:#e9f5eb}
+.big{font-size:46px;font-weight:800;color:#16834a;margin:8px}
+.track{height:12px;border-radius:20px;background:#d8e5da;overflow:hidden}
+.fill{height:100%;background:#16834a;width:0%;transition:.2s}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{color:#758078;font-size:12px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:15px 0}
+button{border:1px solid #dce5dd;border-radius:10px;padding:11px;background:white;color:#26342a;font-size:14px;cursor:pointer}
+button.primary,.active{background:#16834a;color:white;border-color:#16834a}
+button:disabled{opacity:.4}
+input,select{width:100%;padding:12px;border:1px solid #dce5dd;border-radius:10px;font-size:16px;background:white;margin:5px 0 12px}
+label{font-size:13px;font-weight:600}
+.food{padding:12px 0;border-bottom:1px solid #e8eee9}
+.food:last-child{border:0}
+.food strong{font-size:14px}
+.green{color:#16834a}
+.hidden{display:none!important}
+.actions{display:flex;gap:7px;align-items:center}
+.actions button{padding:8px}
+section{margin-top:12px}
+footer{text-align:center;color:#88938b;font-size:11px;margin-top:25px}
+@media(prefers-color-scheme:dark){
+ body{background:#151b17;color:#e8eee9}
+ .card,button,input,select{background:#202a22;color:#e8eee9;border-color:#39473b}
+ .hero{background:#1c3022}
+ .track{background:#39473b}
+ .food{border-color:#39473b}
+}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>🥗 Protein Tracker</h1><p>Your daily nutrition companion</p></div>
+ <strong class="green">v6</strong>
+</header>
+
+<div class="card hero">
+ <div class="muted">TODAY'S PROTEIN</div>
+ <div class="big" id="total">0g</div>
+ <div class="muted" id="goalText">of 160g goal</div>
+ <div class="track"><div class="fill" id="progress"></div></div>
+ <div class="row" style="margin-top:10px">
+  <span class="muted" id="percent">0% complete</span>
+  <strong class="green" id="remaining">160g remaining</strong>
+ </div>
+ <p id="achieved" class="green hidden">🏆 Daily goal reached!</p>
+</div>
+
+<div class="card">
+ <label>Daily protein goal (grams)</label>
+ <div class="row">
+  <input id="goal" type="number" min="1" value="160">
+  <button class="primary" id="saveGoal">Save</button>
+ </div>
+</div>
+
+<nav>
+ <button class="active" data-tab="log">Today's Log</button>
+ <button data-tab="foods">Food Database</button>
+ <button data-tab="favorites">⭐ Favorites</button>
+ <button data-tab="history">History</button>
+ <button data-tab="custom">My Foods</button>
+ <button data-tab="backup">Backup</button>
+</nav>
+
+<section id="log">
+ <div class="row"><h2>Today's food</h2><span class="muted" id="count">0 entries</span></div>
+ <div class="card" id="entries"></div>
+ <button class="primary" style="width:100%" data-go="foods">+ Add Food</button>
+</section>
+
+<section id="foods" class="hidden">
+ <h2>Food Database</h2>
+ <input id="search" placeholder="Search chicken, eggs, yogurt...">
+ <div id="foodList"></div>
+ <div id="calculator" class="card hidden">
+  <h2 id="calcTitle">Food calculator</h2>
+  <p id="reference"></p>
+  <div class="row">
+   <button class="active" id="servingMode" style="flex:1">Serving size</button>
+   <button id="proteinMode" style="flex:1">Protein amount</button>
+  </div>
+  <label id="amountLabel">Serving quantity</label>
+  <input id="amount" type="number" min=".01" step="any" placeholder="200">
+  <div class="card">
+   <div class="muted">CALCULATED RESULT</div>
+   <h2 class="green" id="result">Enter an amount</h2>
+  </div>
+  <button class="primary" id="addCalculated" disabled style="width:100%">Add to today's log</button>
+ </div>
+</section>
+
+<section id="favorites" class="hidden">
+ <h2>⭐ My Favorites</h2>
+ <p>One-tap logging of your regular foods.</p>
+ <div id="favoriteList"></div>
+</section>
+
+<section id="history" class="hidden">
+ <h2>Daily History</h2>
+ <label>Choose a date</label>
+ <input type="date" id="historyDate">
+ <div class="card" id="historySummary"></div>
+ <h3>Recent days</h3>
+ <div id="historyList"></div>
+</section>
+
+<section id="custom" class="hidden">
+ <h2>Create a custom food</h2>
+ <div class="card">
+  <label>Food name</label><input id="newName" placeholder="My favorite yogurt">
+  <label>Reference serving quantity</label>
+  <div class="row">
+   <input id="newBasis" type="number" value="100" min=".01">
+   <select id="newUnit">
+    <option value="g">grams</option><option value="ml">ml</option>
+    <option value="scoop">scoop</option><option value="piece">piece</option>
+    <option value="cup">cup</option><option value="oz">oz</option>
+    <option value="egg">egg</option><option value="bar">bar</option>
+   </select>
+  </div>
+  <label>Protein per reference serving (grams)</label>
+  <input id="newProtein" type="number" min=".01" placeholder="18">
+  <button class="primary" id="createFood" style="width:100%">Save custom food</button>
+ </div>
+ <div id="customList"></div>
+</section>
+
+<section id="backup" class="hidden">
+ <h2>Backup and Restore</h2>
+ <div class="card">
+  <p>Export your foods, favorites, daily goal and history as a backup file.</p>
+  <button class="primary" id="export" style="width:100%">Download Backup</button>
+  <p>Restore from a previously downloaded backup.</p>
+  <input type="file" id="backupFile" accept=".json,application/json">
+  <button id="restore" style="width:100%">Restore Backup</button>
+ </div>
+ <div class="card">
+  <strong>Storage status</strong>
+  <p id="storageStatus">Checking local database...</p>
+  <p>Data is stored privately in this browser on this device. Keep regular backups. Clearing website data may erase your records.</p>
+ </div>
+</section>
+
+<footer>Protein Tracker · Your nutrition, your progress</footer>
+<div id="message" class="green" role="status" style="text-align:center;font-size:12px"></div>
+
+<script>
+const DB='protein-tracker-v6';
+const STORE='appdata';
+const DBKEY='main';
+const $=id=>document.getElementById(id);
+const day=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const seed=[
+['Chicken breast',100,'g',31],['Turkey breast',100,'g',29],
+['Lean ground beef',100,'g',26],['Steak',100,'g',27],
+['Salmon',100,'g',25],['Tuna',1,'can',26],['Shrimp',100,'g',24],
+['Egg',1,'egg',6],['Egg whites',100,'g',11],
+['Greek yogurt',170,'g',17],['Cottage cheese',100,'g',14],
+['Cheddar cheese',28,'g',7],['Milk',240,'ml',8],
+['Whey protein powder',1,'scoop',25],['Protein bar',1,'bar',20],
+['Tofu',100,'g',15],['Edamame',100,'g',12],
+['Lentils',100,'g cooked',9],['Black beans',100,'g cooked',9],
+['Chickpeas',100,'g cooked',9],['Peanut butter',32,'g',8],
+['Almonds',28,'g',6],['Quinoa',100,'g cooked',4.4],
+['Oatmeal',100,'g cooked',2.5],['Brown rice',100,'g cooked',2.6]
+].map((a,i)=>({id:'base'+i,name:a[0],basis:a[1],unit:a[2],protein:a[3]}));
+
+let db, data={
+ goal:160,foods:seed,favorites:['base0','base7','base9','base13'],logs:{}
+};
+let selected=null,mode='serving';
+
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  let r=indexedDB.open(DB,1);
+  r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
+  r.onsuccess=()=>resolve(r.result);
+  r.onerror=()=>reject(r.error);
+ });
+}
+function readData(){
+ return new Promise((resolve,reject)=>{
+  let r=db.transaction(STORE,'readonly').objectStore(STORE).get(DBKEY);
+  r.onsuccess=()=>resolve(r.result);
+  r.onerror=()=>reject(r.error);
+ });
+}
+function save(){
+ return new Promise((resolve,reject)=>{
+  let tx=db.transaction(STORE,'readwrite');
+  tx.objectStore(STORE).put(data,DBKEY);
+  tx.oncomplete=()=>{$('storageStatus').textContent='✓ Saved in your device database';resolve()};
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+const fmt=n=>Number(n).toFixed(1).replace(/\.0$/,'');
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const foods=()=>data.foods;
+const logs=()=>data.logs[day()]||(data.logs[day()]=[]);
+const total=()=>logs().reduce((s,e)=>s+Number(e.protein),0);
+function note(s){$('message').textContent=s}
+function showTab(name){
+ ['log','foods','favorites','history','custom','backup'].forEach(t=>$(t).classList.toggle('hidden',t!==name));
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+ if(name==='foods')renderFoods();
+ if(name==='favorites')renderFavorites();
+ if(name==='history')renderHistory();
+ if(name==='custom')renderCustom();
+}
+function progress(){
+ let t=total(),g=Math.max(1,Number(data.goal)||160),p=Math.min(100,t/g*100);
+ $('total').textContent=fmt(t)+'g';
+ $('goalText').textContent='of '+fmt(g)+'g goal';
+ $('progress').style.width=p+'%';
+ $('percent').textContent=Math.round(p)+'% complete';
+ $('remaining').textContent=fmt(Math.max(0,g-t))+'g remaining';
+ $('achieved').classList.toggle('hidden',t<g);
+ $('goal').value=g;
+}
+function renderLog(){
+ let es=logs();
+ $('count').textContent=es.length+' entries';
+ $('entries').innerHTML=es.length?es.map((e,i)=>`
+ <div class="food row">
+ <div style="flex:1"><strong>${escape(e.name)}</strong><div class="muted">${escape(e.detail)}</div></div>
+ <strong class="green">${fmt(e.protein)}g</strong>
+ <button data-delete="${i}">✕</button></div>`).join(''):'<p>No food logged today. Add your first food!</p>';
+ document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{
+  es.splice(Number(b.dataset.delete),1);await save();render();
+ });
+}
+function addFood(f,qty,protein){
+ logs().push({id:crypto.randomUUID(),name:f.name,detail:fmt(qty)+' '+f.unit,protein:Number(protein),date:new Date().toISOString()});
+ save().then(()=>{render();note('Food added!')});
+}
+function renderFoods(){
+ let q=$('search').value.toLowerCase();
+ let list=foods().filter(f=>f.name.toLowerCase().includes(q));
+ $('foodList').innerHTML=list.map(f=>`
+ <div class="food row">
+ <div style="flex:1"><strong>${escape(f.name)}</strong><div class="muted">${fmt(f.protein)}g per ${fmt(f.basis)} ${escape(f.unit)}</div></div>
+ <button data-star="${escape(f.id)}">${data.favorites.includes(f.id)?'⭐':'☆'}</button>
+ <button class="primary" data-pick="${escape(f.id)}">Calculate</button></div>`).join('')||'<p>No foods found.</p>';
+ document.querySelectorAll('[data-star]').forEach(b=>b.onclick=async()=>{
+ let id=b.dataset.star;
+ data.favorites=data.favorites.includes(id)?data.favorites.filter(x=>x!==id):[...data.favorites,id];
+ await save();renderFoods();
+ });
+ document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>selectFood(b.dataset.pick));
+}
+function selectFood(id){
+ selected=foods().find(f=>f.id===id);if(!selected)return;
+ $('calculator').classList.remove('hidden');
+ $('calcTitle').textContent=selected.name;
+ $('reference').textContent=`${selected.protein}g protein per ${selected.basis} ${selected.unit}`;
+ mode='serving';
+ $('amount').value=selected.unit==='g'||selected.unit==='ml'?'100':'1';
+ setMode();
+ $('calculator').scrollIntoView({behavior:'smooth'});
+}
+function setMode(){
+ $('servingMode').classList.toggle('active',mode==='serving');
+ $('proteinMode').classList.toggle('active',mode==='protein');
+ $('amountLabel').textContent=mode==='serving'?'Serving quantity ('+selected.unit+')':'Desired protein (grams)';
+ calculate();
+}
+function calculate(){
+ if(!selected)return;
+ let a=Number($('amount').value);
+ let valid=$('amount').value.trim()!==''&&Number.isFinite(a)&&a>0;
+ $('addCalculated').disabled=!valid;
+ if(!valid){$('result').textContent='Enter a valid amount';return}
+ let qty=mode==='serving'?a:a*selected.basis/selected.protein;
+ let prot=mode==='serving'?a/selected.basis*selected.protein:a;
+ $('result').textContent=mode==='serving'?fmt(prot)+'g protein':fmt(qty)+' '+selected.unit;
+ $('addCalculated').dataset.qty=qty;
+ $('addCalculated').dataset.protein=prot;
+}
+function renderFavorites(){
+ let fs=data.favorites.map(id=>foods().find(f=>f.id===id)).filter(Boolean);
+ $('favoriteList').innerHTML=fs.map(f=>`
+ <div class="card row">
+ <div style="flex:1"><strong>${escape(f.name)}</strong><div class="muted">${fmt(f.protein)}g per ${fmt(f.basis)} ${escape(f.unit)}</div></div>
+ <button class="primary" data-favadd="${escape(f.id)}">+ Add</button>
+ <button data-unstar="${escape(f.id)}">★</button></div>`).join('')||'<p>No favorites yet. Star a food in the database.</p>';
+ document.querySelectorAll('[data-favadd]').forEach(b=>b.onclick=()=>{
+ let f=foods().find(x=>x.id===b.dataset.favadd);if(f)addFood(f,f.basis,f.protein);
+ });
+ document.querySelectorAll('[data-unstar]').forEach(b=>b.onclick=async()=>{
+ data.favorites=data.favorites.filter(x=>x!==b.dataset.unstar);await save();renderFavorites();
+ });
+}
+function renderHistory(){
+ let date=$('historyDate').value||day(),es=data.logs[date]||[];
+ let t=es.reduce((s,e)=>s+Number(e.protein),0);
+ $('historySummary').innerHTML=`<strong class="green" style="font-size:25px">${fmt(t)}g protein</strong><p>${es.length} entries · ${t>=data.goal?'✓ Goal reached':'Goal not reached'} · Target ${fmt(data.goal)}g</p>`+
+ (es.map(e=>`<div class="food row"><span>${escape(e.name)}</span><strong>${fmt(e.protein)}g</strong></div>`).join(''));
+ let dates=Array.from({length:30},(_,i)=>{let d=new Date();d.setDate(d.getDate()-i);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
+ $('historyList').innerHTML=dates.map(d=>{
+ let v=(data.logs[d]||[]).reduce((s,e)=>s+Number(e.protein),0);
+ return `<button data-date="${d}" style="width:100%;margin:3px 0;text-align:left"><span>${d===day()?'Today':d}</span><strong style="float:right" class="${v>=data.goal?'green':''}">${fmt(v)}g ${v>=data.goal?'✓':''}</strong></button>`;
+ }).join('');
+ document.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{$('historyDate').value=b.dataset.date;renderHistory()});
+}
+function renderCustom(){
+ $('customList').innerHTML=foods().filter(f=>f.custom).map(f=>`
+ <div class="food row"><div style="flex:1"><strong>${escape(f.name)}</strong><div class="muted">${fmt(f.protein)}g per ${fmt(f.basis)} ${escape(f.unit)}</div></div><button data-remove="${escape(f.id)}">Delete</button></div>`).join('')||'<p>No custom foods yet.</p>';
+ document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{
+ let id=b.dataset.remove;data.foods=data.foods.filter(f=>f.id!==id);data.favorites=data.favorites.filter(x=>x!==id);await save();renderCustom();
+ });
+}
+function render(){progress();renderLog();renderHistory()}
+async function init(){
+ db=await openDB();
+ let saved=await readData();
+ if(saved&&typeof saved==='object')data={...data,...saved};
+ if(!data.foods?.length)data.foods=seed;
+ if(!data.logs)data.logs={};
+ $('historyDate').value=day();
+ render();
+ if(navigator.storage?.persist){
+  try{await navigator.storage.persist()}catch(e){}
+ }
+ $('storageStatus').textContent='✓ Local database ready';
+ if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>note('Offline support could not be enabled yet.'));
+ }
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showTab(b.dataset.go));
+$('saveGoal').onclick=async()=>{let g=Number($('goal').value);if(!Number.isFinite(g)||g<=0)return note('Enter a valid goal');data.goal=g;await save();render();note('Goal saved')};
+$('search').oninput=renderFoods;
+$('servingMode').onclick=()=>{mode='serving';setMode()};
+$('proteinMode').onclick=()=>{mode='protein';setMode()};
+$('amount').oninput=calculate;
+$('addCalculated').onclick=()=>{if(selected)addFood(selected,Number($('addCalculated').dataset.qty),Number($('addCalculated').dataset.protein));showTab('log')};
+$('historyDate').onchange=renderHistory;
+$('createFood').onclick=async()=>{
+ let name=$('newName').value.trim(),basis=Number($('newBasis').value),protein=Number($('newProtein').value);
+ if(!name||!Number.isFinite(basis)||basis<=0||!Number.isFinite(protein)||protein<=0)return note('Complete all food details');
+ if(foods().some(f=>f.name.toLowerCase()===name.toLowerCase()))return note('That food already exists');
+ let f={id:'custom-'+crypto.randomUUID(),name,basis,unit:$('newUnit').value,protein,custom:true};
+ data.foods.push(f);data.favorites.push(f.id);await save();
+ $('newName').value='';$('newProtein').value='';renderCustom();note('Custom food saved and favorited');
+};
+$('export').onclick=()=>{
+ let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ let a=document.createElement('a');a.href=url;a.download='protein-tracker-backup.json';a.click();URL.revokeObjectURL(url);
+};
+$('restore').onclick=async()=>{
+ let file=$('backupFile').files[0];if(!file)return note('Select a backup file first');
+ try{
+  let v=JSON.parse(await file.text());
+  if(!Array.isArray(v.foods)||!Array.isArray(v.favorites)||!v.logs||typeof v.logs!=='object')throw Error();
+  data={goal:Number(v.goal)||160,foods:v.foods,favorites:v.favorites,logs:v.logs};
+  await save();render();note('Backup restored');
+ }catch(e){note('Invalid backup file')}
+};
+init().catch(e=>{console.error(e);$('storageStatus').textContent='Could not initialize storage. Please reload.'});
+</script>
+</body>
+</html>
